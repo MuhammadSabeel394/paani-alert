@@ -21,6 +21,26 @@ import type {
 
 const TOKEN_KEY = 'paani_alert_token';
 
+/**
+ * Base URL for the separately hosted FastAPI backend.
+ * Leave empty in local development (Vite proxy) or single-server FastAPI mode.
+ * Set VITE_API_BASE_URL in Vercel (no trailing slash), e.g. https://paani-alert-api.onrender.com
+ */
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+
+export function apiUrl(path: string): string {
+  if (!path) return path;
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return API_BASE_URL ? `${API_BASE_URL}${normalized}` : normalized;
+}
+
+export function resolveMediaUrl(path?: string | null): string | null {
+  if (!path) return null;
+  if (/^(https?:|data:|blob:)/i.test(path)) return path;
+  return apiUrl(path);
+}
+
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -43,7 +63,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(apiUrl(path), { ...options, headers });
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
@@ -64,7 +84,7 @@ function uploadWithProgress<T>(
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', path, true);
+    xhr.open('POST', apiUrl(path), true);
     const token = getStoredToken();
     if (token) {
       xhr.setRequestHeader('Authorization', `Bearer ${token}`);

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Filter, MapPin, ShieldCheck, X } from 'lucide-react';
-import { api } from '../api/client';
+import { api, resolveMediaUrl } from '../api/client';
 import { CATEGORY_LABELS, STATUS_LABELS, type Incident } from '../types';
 import { KarachiIncidentMap } from '../components/KarachiMap';
 import { MediaGallery } from '../components/MediaGallery';
@@ -169,7 +169,7 @@ export const MapPage: React.FC = () => {
             <div className="relative h-48 bg-slate-100">
               {selected.photo_url ? (
                 <img
-                  src={selected.photo_url}
+                  src={resolveMediaUrl(selected.photo_url) || selected.photo_url}
                   alt={selected.title}
                   className="h-full w-full object-cover"
                 />

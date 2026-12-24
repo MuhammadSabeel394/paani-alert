@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { resolveMediaUrl } from '../api/client';
 import { CATEGORY_LABELS, STATUS_LABELS, type Incident } from '../types';
 
 const KARACHI_CENTER: [number, number] = [24.89, 67.06];
@@ -88,8 +89,9 @@ export const KarachiIncidentMap: React.FC<MapViewProps> = ({
       const statusFg =
         inc.status === 'new' ? '#be123c' : inc.status === 'in_progress' ? '#92400e' : '#065f46';
 
-      const imgHtml = inc.photo_url
-        ? `<img src="${escapeHtml(inc.photo_url)}" alt="Incident" style="width:100%;height:132px;object-fit:cover;display:block;" />`
+      const resolvedPhoto = resolveMediaUrl(inc.photo_url);
+      const imgHtml = resolvedPhoto
+        ? `<img src="${escapeHtml(resolvedPhoto)}" alt="Incident" style="width:100%;height:132px;object-fit:cover;display:block;" />`
         : `<div style="height:64px;background:linear-gradient(135deg,#0B2D5C,#0EA5E9);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;">No Photo Uploaded</div>`;
 
       const isVisionOk = inc.ai_analysis?.ai_source === 'gemini' && Boolean(inc.ai_analysis?.vision_available);

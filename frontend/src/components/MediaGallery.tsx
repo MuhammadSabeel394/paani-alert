@@ -1,5 +1,6 @@
 import React from 'react';
 import { Film, Image as ImageIcon } from 'lucide-react';
+import { resolveMediaUrl } from '../api/client';
 import type { IncidentAttachment } from '../types';
 
 function formatBytes(bytes: number): string {
@@ -18,7 +19,8 @@ export const MediaGallery: React.FC<{
   const videos = list.filter((a) => a.attachment_type === 'video');
 
   if (list.length === 0) {
-    if (!fallbackPhotoUrl) {
+    const resolvedFallback = resolveMediaUrl(fallbackPhotoUrl);
+    if (!resolvedFallback) {
       return (
         <div
           className={`flex items-center justify-center rounded-xl bg-slate-100 text-xs text-slate-400 ${
@@ -31,7 +33,7 @@ export const MediaGallery: React.FC<{
     }
     return (
       <img
-        src={fallbackPhotoUrl}
+        src={resolvedFallback}
         alt="Incident evidence"
         className={`w-full rounded-xl object-cover ${compact ? 'h-32' : 'h-56'}`}
       />
@@ -46,17 +48,19 @@ export const MediaGallery: React.FC<{
             images.length === 1 ? 'grid-cols-1' : compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
           }`}
         >
-          {images.map((img) => (
+          {images.map((img) => {
+            const imgSrc = resolveMediaUrl(img.url) || img.url;
+            return (
             <a
               key={img.id}
-              href={img.url}
+              href={imgSrc}
               target="_blank"
               rel="noreferrer"
               className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
               title={`Open ${img.original_filename} (${formatBytes(img.file_size_bytes)})`}
             >
               <img
-                src={img.url}
+                src={imgSrc}
                 alt={img.original_filename}
                 className={`w-full object-cover transition group-hover:scale-105 ${
                   compact ? 'h-28' : images.length === 1 ? 'h-56' : 'h-36'
@@ -67,19 +71,23 @@ export const MediaGallery: React.FC<{
                 {formatBytes(img.file_size_bytes)}
               </span>
             </a>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {videos.map((vid) => (
+      {videos.map((vid) => {
+        const vidSrc = resolveMediaUrl(vid.url) || vid.url;
+        const posterSrc = resolveMediaUrl(vid.thumbnail_url) || undefined;
+        return (
         <div key={vid.id} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-950">
           <video
             controls
             preload="metadata"
-            poster={vid.thumbnail_url || undefined}
+            poster={posterSrc}
             className={`w-full bg-black ${compact ? 'max-h-48' : 'max-h-72'}`}
           >
-            <source src={vid.url} type={vid.mime_type || 'video/mp4'} />
+            <source src={vidSrc} type={vid.mime_type || 'video/mp4'} />
             Your browser does not support video playback.
           </video>
           <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 px-3 py-1.5 text-[10px] text-slate-200">
@@ -93,7 +101,8 @@ export const MediaGallery: React.FC<{
             </span>
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 };

@@ -12,7 +12,7 @@ import {
   Sparkles,
   Truck,
 } from 'lucide-react';
-import { api } from '../api/client';
+import { api, resolveMediaUrl } from '../api/client';
 import { CATEGORY_LABELS, type Incident, type IncidentSummary, type TankerQueueResponse } from '../types';
 import { AISourceBadge, StatusBadge, UrgencyBadge } from '../components/StatusBadge';
 
@@ -274,7 +274,7 @@ export const HomePage: React.FC = () => {
               <div className="relative h-36 bg-slate-100">
                 {inc.photo_url ? (
                   <img
-                    src={inc.photo_url}
+                    src={resolveMediaUrl(inc.photo_url) || inc.photo_url}
                     alt={inc.title}
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
