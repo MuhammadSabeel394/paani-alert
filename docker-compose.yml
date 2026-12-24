@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: paani_alert_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: paani_alert
+      POSTGRES_USER: paani
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paani_secret}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paani -d paani_alert"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: paani_alert_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://paani:${POSTGRES_PASSWORD:-paani_secret}@db:5432/paani_alert
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-min-32-chars}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      ALLOWED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+    volumes:
+      - uploads:/app/uploads
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    container_name: paani_alert_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
+  uploads:
